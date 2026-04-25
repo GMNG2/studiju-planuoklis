@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studijų Planuoklis</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    body { background-color: #f8f9fa; }
+    .plan-card { transition: background-color 0.2s ease; cursor: pointer; }
+    .plan-card:hover { background-color: #f1f3f5; }
+    .action-icons { font-size: 1.3rem; cursor: pointer; }
+    .action-icons i { color: #212529; }
+    .action-icons i:hover { color: #0d6efd; }
+    .modal-content { border-radius: 12px; }
+    .task-bar {
+        background: white;
+        border-left: 5px solid #0d6efd;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        cursor: pointer;
+    }
+    .task-bar:hover { background-color: #fcfcfc; }
+    .task-info { flex-grow: 1; }
+    .student-badge, .file-badge {
+        background: #e9ecef;
+        padding: 3px 10px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        margin-right: 5px;
+        margin-top: 5px;
+        font-size: 0.8rem;
+    }
+    .file-badge { background: #fff3cd; border: 1px solid #ffe69c; }
+    .student-badge i, .file-badge i { cursor: pointer; margin-left: 6px; color: #dc3545; }
+    .status-select { width: auto; font-size: 0.85rem; padding: 4px 30px 4px 10px; position: relative; z-index: 10; }
+    #loginScreen {
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #0d6efd 0%, #003d99 100%);
+    }
+    .login-box {
+        background: white;
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        width: 100%;
+        max-width: 400px;
+    }
+    .host-info {
+        font-size: 0.75rem;
+        color: #0d6efd;
+        font-weight: bold;
+        text-transform: uppercase;
+        margin-bottom: 2px;
+        display: block;
+    }
+    .assign-list-area { max-height: 250px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px; }
+    .student-item { padding: 10px 15px; cursor: pointer; transition: background 0.2s; border-bottom: 1px solid #eee; }
+    .student-item:hover { background-color: #f8f9fa; }
+    .student-item.selected { background-color: #e7f1ff; font-weight: bold; color: #0d6efd; }
+    .invitation-badge { position: absolute; top: -5px; right: -5px; background: #dc3545; color: white; border-radius: 50%; padding: 2px 6px; font-size: 0.7rem; }
+    .nav-link { position: relative; }
+    .nav-link.active { background-color: #e7f1ff; color: #0d6efd; border-radius: 5px; }
+
+    /* Papildomi stiliai */
+    #tvAttachments { 
+        display: flex; 
+        flex-wrap: wrap; 
+        gap: 8px; 
+        margin-top: 12px; 
+    }
+    #manageStudentsContainer {
+        margin: 15px 0 10px 0;
+    }
+	#scrollToBottomBtn {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+#scrollToBottomBtn:hover {
+    transform: translateX(-50%) scale(1.1);
+}
+.comment-item {
+    position: relative;
+    background: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.comment-author {
+    font-weight: bold;
+    color: #0d6efd;
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+}
+.delete-comment {
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    color: #dc3545;
+    cursor: pointer;
+    font-size: 0.8rem;
+    opacity: 0.6;
+}
+.delete-comment:hover {
+    opacity: 1;
+}
+/* Papildomi tamsaus režimo stiliai style bloke */
+body.dark-mode {
+    background-color: #121212 !important;
+    color: #e0e0e0 !important;
+}
+
+body.dark-mode .bg-light, 
+body.dark-mode nav {
+    background-color: #1a1a1a !important;
+    border-color: #333 !important;
+}
+
+body.dark-mode .card, 
+body.dark-mode .modal-content,
+body.dark-mode .task-bar,
+body.dark-mode .comment-item {
+    background-color: #1e1e1e !important;
+    color: #e0e0e0 !important;
+    border-color: #333 !important;
+}
+
+body.dark-mode .form-control,
+body.dark-mode .form-select {
+    background-color: #2b2b2b !important;
+    color: #fff !important;
+    border-color: #444 !important;
+}
+
+body.dark-mode .text-muted {
+    color: #aaa !important;
+}
+
+body.dark-mode .student-badge {
+    background-color: #333 !important;
+    color: #fff !important;
+}
+
+body.dark-mode .nav-link {
+    color: #e0e0e0;
+}
+
+body.dark-mode .nav-link:hover,
+body.dark-mode .nav-link.active {
+    background-color: #2c2c2c !important;
+    color: #0d6efd !important;
+}
+
+body.dark-mode .list-group-item {
+    background-color: #1e1e1e !important;
+    color: #e0e0e0 !important;
+    border-color: #333 !important;
+}
+/* Piktogramų spalvos tamsiuoju režimu */
+body.dark-mode .action-icons i,
+body.dark-mode .task-bar i,
+body.dark-mode .comment-item i,
+body.dark-mode .list-group-item i {
+    color: #ffffff !important;
+}
+
+/* Jei norite, kad užvedus pelę piktogramos vis tiek paryškėtų mėlynai */
+body.dark-mode .action-icons i:hover {
+    color: #0d6efd !important;
+}
+
+/* Modalo piktogramos (uždarymo kryžiukas) */
+body.dark-mode .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+/* Komentarų skilties dark mode pataisymai */
+body.dark-mode .modal-body {
+    background-color: #1e1e1e !important;
+    color: #e0e0e0 !important;
+}
+
+/* Komentarų sąrašo elementai */
+body.dark-mode .comment-item {
+    background-color: #2b2b2b !important;
+    border-color: #444 !important;
+    color: #e0e0e0 !important;
+}
+
+/* Tekstas komentaro viduje (autorius ir data) */
+body.dark-mode .comment-item strong,
+body.dark-mode .comment-item small {
+    color: #ffffff !important;
+}
+
+/* Komentaro rašymo laukas */
+body.dark-mode #commentInput {
+    background-color: #2b2b2b !important;
+    color: #ffffff !important;
+    border-color: #444 !important;
+}
+
+/* Komentaro rašymo lauko "placeholder" tekstas */
+body.dark-mode #commentInput::placeholder {
+    color: #888 !important;
+}
+
+/* Užduoties aprašymo (Notes) skiltis */
+body.dark-mode #taskViewNotes {
+    color: #cccccc !important;
+}
+
+/* Horizontali linija skirianti komentarus */
+body.dark-mode hr {
+    border-color: #444 !important;
+    opacity: 0.5;
+}
+
+/* Piktogramos komentarų skiltyje (šiukšlinės prie komentarų) */
+body.dark-mode .comment-item .btn-link i {
+    color: #ff6b6b !important; /* Padarom šiukšlinę ryškesnę tamsiame fone */
+}
+/* Specifinis komentarų skilties sutvarkymas */
+body.dark-mode #taskComments {
+    background-color: #000000 !important; /* Visiškai juodas fonas konteineriui */
+    padding: 10px;
+    border-radius: 8px;
+}
+
+body.dark-mode .comment-item {
+    background-color: #1a1a1a !important; /* Patys komentarai šiek tiek pilkesni, kad išsiskirtų iš juodo fono */
+    border: 1px solid #333 !important;
+}
+
+/* Teksto spalvos komentarų viduje */
+body.dark-mode .comment-item, 
+body.dark-mode .comment-item div,
+body.dark-mode .comment-item span,
+body.dark-mode .comment-author {
+    color: #ffffff !important;
+}
+
+body.dark-mode .comment-item small {
+    color: #bbbbbb !important; /* Datos ir laiko spalva šiek tiek pilkšva */
+}
+
+/* Užduoties peržiūros modalo fonas, kad nebūtų baltų kraštų */
+body.dark-mode .modal-content, 
+body.dark-mode .modal-header, 
+body.dark-mode .modal-footer {
+    background-color: #121212 !important;
+    border-color: #333 !important;
+}
+/* Pagrindinis komentarų konteinerio plotas */
+body.dark-mode #taskComments {
+    background-color: #000000 !important; /* Visiškai juodas fonas */
+    border: 1px solid #333 !important;    /* Tamsus rėmelis, kad nesilietų su viskuo */
+    border-radius: 8px;
+    padding: 15px;
+    min-height: 50px; /* Užtikrina, kad plotas matytųsi net jei tuščias */
+}
+
+/* Pranešimas "Komentarų dar nėra" (dažniausiai text-muted) */
+body.dark-mode #taskComments .text-muted {
+    color: #aaaaaa !important; /* Šviesiai pilka, kad matytųsi ant juodo */
+}
+
+/* Jei pranešimas yra tiesiog tekstas be klasės */
+body.dark-mode #taskComments {
+    color: #e0e0e0 !important;
+}
+
+/* Modalinis langas, kuriame yra komentarai, kad nebūtų baltų kraštų */
+body.dark-mode .modal-body {
+    background-color: #121212 !important;
+}
+.help-item {
+    position: relative;
+    aspect-ratio: 1 / 1; /* Padaro kvadratą */
+    overflow: hidden;
+    cursor: pointer;
+    border-radius: 8px;
+}
+.help-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+.help-item:hover img {
+    transform: scale(1.05);
+}
+.help-caption {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 10px;
+    font-size: 0.9rem;
+    text-align: center;
+}
+/* Pridėkite prie savo <style> bloko */
+.ratio iframe {
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+body.dark-mode .ratio iframe {
+    border-color: #333;
+}
+</style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <div class="login-box text-center">
+            <i class="fas fa-graduation-cap fa-3x text-primary mb-3"></i>
+            <h2 class="mb-4">Prisijungimas</h2>
+            <input type="text" id="usernameInput" class="form-control mb-3" placeholder="Įveskite savo vardą">
+            <button class="btn btn-primary w-100 py-2" onclick="login()">Prisijungti</button>
+        </div>
+    </div>
+
+    <div id="appScreen" class="d-none">
+	<header class="bg-primary text-white py-3 shadow">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+        <h3 class="mb-0"><i class="fas fa-graduation-cap me-2"></i> Studijų Planuoklis</h3>
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-outline-light btn-sm" onclick="toggleDarkMode()" id="darkModeBtn">
+                <i class="fas fa-moon"></i>
+            </button>
+            <span class="fw-bold" id="currentUserDisplay"></span>
+            <button class="btn btn-light btn-sm" onclick="logout()">Atsijungti</button>
+        </div>
+    </div>
+</header>
+
+        <div class="container-fluid">
+            <div class="row">
+                <nav class="col-md-3 col-lg-2 bg-light py-4 border-end" style="min-height: 100vh;">
+                    <ul class="nav flex-column">
+    <li class="nav-item mb-2">
+        <a href="#dashboard" class="nav-link" id="nav-dashboard">
+            <i class="fas fa-home me-2"></i> Dashboard
+        </a>
+    </li>
+    
+    <li class="nav-item mt-3 mb-1">
+        <span class="text-muted small fw-bold px-3">PLANAI</span>
+    </li>
+    
+    <li class="nav-item mb-2">
+        <a href="#plans" class="nav-link" id="nav-plans">
+            <i class="fas fa-folder me-2"></i> Mano sukurti
+        </a>
+    </li>
+    <li class="nav-item mb-2">
+        <a href="#assignedPlans" class="nav-link" id="nav-assignedPlans">
+            <i class="fas fa-users me-2"></i> Priskirti man
+        </a>
+    </li>
+    
+    <li class="nav-item mb-2">
+        <a href="#invitations" class="nav-link" id="nav-invitations">
+            <i class="fas fa-envelope me-2"></i> Kvietimai
+            <span id="inviteCount" class="invitation-badge d-none">0</span>
+        </a>
+    </li>
+	<li class="nav-item mb-2">
+    <a href="#help" class="nav-link" id="nav-help">
+        <i class="fas fa-question-circle me-2"></i> Kaip naudotis?
+    </a>
+</li>
+</ul>
+                </nav>
+
+                <main class="col-md-9 col-lg-10 py-4">
+                    <section id="dashboard" class="d-none">
+                        <h1>Dashboard</h1>
+                        <p class="lead">Sveiki sugrįžę į savo studijų erdvę!</p>
+                    </section>
+
+                    <section id="plans" class="d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h1>Mano sukurti planai</h1>
+                            <button class="btn btn-success" onclick="openCreateModal()">
+                                <i class="fas fa-plus me-2"></i> Sukurti naują planą
+                            </button>
+                        </div>
+                        <div id="plansList" class="row g-3"></div>
+                    </section>
+
+                    <section id="planTasksView" class="d-none">
+                        <div class="d-flex justify-content-between align-items-start mb-4">
+                            <div>
+                                <button class="btn btn-outline-secondary btn-sm mb-2" id="backBtn"><i class="fas fa-arrow-left me-1"></i> Atgal</button>
+                                <h1 id="viewPlanTitle">Plano užduotys</h1>
+                                <div id="studentListContainer" class="mt-2"></div>
+                            </div>
+                            <div class="d-flex gap-2" id="planOwnerControls">
+                                <button class="btn btn-outline-info" onclick="openSentInvitesModal()"><i class="fas fa-paper-plane me-2"></i> Išsiųsti kvietimai</button>
+                                <button class="btn btn-outline-primary" onclick="openStudentModal()"><i class="fas fa-user-plus me-2"></i> Kviesti studentą</button>
+                                <button class="btn btn-primary" onclick="openTaskModal()"><i class="fas fa-plus me-2"></i> Nauja užduotis</button>
+                            </div>
+                        </div>
+                        <div id="taskListContent"></div>
+                    </section>
+
+                    <section id="assignedPlans" class="d-none">
+                        <h1 class="mb-4">Planai kuriuose dalyvauju</h1>
+                        <div id="assignedPlansList" class="row g-3"></div>
+                    </section>
+
+                    <section id="invitations" class="d-none">
+                        <h1 class="mb-4">Gauti kvietimai</h1>
+                        <div id="invitationsList" class="row g-3"></div>
+                    </section>
+					<section id="help" class="d-none">
+    <h1 class="mb-4">Naudojimosi instrukcija</h1>
+    
+    <div id="helpGallery" class="row g-2">
+    </div>
+
+    <div class="row mt-5 g-3">
+        <div class="col-md-6">
+            <div class="ratio ratio-16x9">
+                <iframe src="https://www.youtube-nocookie.com/embed/UeYNEbTHmOQ?enablejsapi=1&origin=http://127.0.0.1:5500" 
+                        title="Instrukcija 1" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                        allowfullscreen 
+                        style="border-radius: 8px; border: none;"></iframe>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="ratio ratio-16x9">
+                <iframe src="https://www.youtube-nocookie.com/embed/368ItEC5AqI?enablejsapi=1&origin=http://127.0.0.1:5500" 
+                        title="Instrukcija 2" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                        allowfullscreen 
+                        style="border-radius: 8px; border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+</section>
+					
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISI MODALAI (lieka tokie patys kaip buvo tavo ankstesniame faile) -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog"><div class="modal-content">
+            <div class="modal-header"><h5 id="confirmTitle">Patvirtinimas</h5></div>
+            <div class="modal-body" id="confirmMessage"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Atšaukti</button>
+                <button type="button" class="btn btn-danger" id="confirmBtn">Patvirtinti</button>
+            </div>
+        </div></div>
+    </div>
+
+    <div class="modal fade" id="taskViewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="tvTitle">Užduoties detalės</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-4">
+                    <label class="fw-bold text-muted small text-uppercase">Aprašymas:</label>
+                    <p id="tvNotes" class="bg-light p-3 rounded" style="white-space: pre-wrap; min-height: 60px;"></p>
+                </div>
+                
+                <div id="manageStudentsContainer"></div>
+
+                <div class="row">
+                    <div class="col-12 mb-3">
+                        <label class="fw-bold text-muted small text-uppercase d-block mb-2">Priskirti studentai:</label>
+                        <div id="tvAssignees" class="d-flex flex-wrap gap-1"></div>
+                    </div>
+                    
+                    <div class="col-12 mb-3">
+                        <label class="fw-bold text-muted small text-uppercase d-block mb-2">Prisegti failai:</label>
+                        <div id="tvAttachments" class="d-flex flex-wrap gap-1"></div>
+                        <div id="uploadArea" class="mt-3">
+                            <input type="file" id="fileInput" class="d-none" onchange="handleFileUpload(this)">
+                            <button class="btn btn-sm btn-outline-primary" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-paperclip me-1"></i> Prisegti failą
+                            </button>
+                        </div>
+                    </div>
+					<div class="col-12 mt-4">
+    <label class="fw-bold text-muted small text-uppercase d-block mb-2">Komentarai:</label>
+    <div id="tvComments" class="mb-3" style="max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 8px;"></div>
+	<div class="d-none gap-2"> 
+    <input type="text" id="commentInput" class="form-control form-control-sm" placeholder="Rašyti komentarą...">
+    <button class="btn btn-sm btn-primary" onclick="addComment()">Siųsti</button>
+</div>
+</div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Uždaryti</button></div>
+        </div></div>
+    </div>
+
+    <!-- Kiti modalai (planModal, taskModal, studentModal, sentInvitesModal, assignModal) lieka tokie patys kaip tavo ankstesniame faile -->
+
+    <div class="modal fade" id="planModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="modalTitle">Planuoti</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body"><form id="planForm"><div class="mb-3"><label class="form-label">Pavadinimas</label><input type="text" class="form-control" id="planName"></div><div class="mb-3"><label class="form-label">Data</label><input type="date" class="form-control" id="planEndDate"></div><div class="row"><div class="col-6"><select class="form-select" id="planHour"></select></div><div class="col-6"><select class="form-select" id="planMinute"></select></div></div></form></div>
+        <div class="modal-footer"><button type="button" class="btn btn-success w-100" onclick="savePlan()">Išsaugoti</button></div>
+    </div></div></div>
+
+    <div class="modal fade" id="taskModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title">Užduotis</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body"><form id="taskForm">
+            <div class="mb-3"><label class="form-label">Pavadinimas</label><input type="text" class="form-control" id="taskName"></div>
+            <div class="mb-3"><label class="form-label">Aprašymas</label><textarea class="form-control" id="taskNotes" rows="3"></textarea></div>
+            <div class="mb-4">
+                <label class="form-label d-block">Priskirti studentai</label>
+                <div id="taskSelectedBadges" class="mb-2"></div>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="openAssignModal()">Valdyti studentus</button>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small text-muted text-uppercase">Pradžia</label>
+                    <input type="date" class="form-control mb-2" id="taskDate" onchange="validateDates()">
+                    <div class="d-flex gap-2">
+                        <select class="form-select" id="taskHour" onchange="validateDates()"></select>
+                        <select class="form-select" id="taskMinute" onchange="validateDates()"></select>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-bold small text-muted text-uppercase">Pabaiga</label>
+                    <input type="date" class="form-control mb-2" id="taskEndDate" onchange="validateDates()">
+                    <div class="d-flex gap-2">
+                        <select class="form-select" id="taskEndHour" onchange="validateDates()"></select>
+                        <select class="form-select" id="taskEndMinute" onchange="validateDates()"></select>
+                    </div>
+                </div>
+            </div>
+        </form></div>
+        <div class="modal-footer"><button type="button" class="btn btn-primary w-100" onclick="saveTask()">Išsaugoti</button></div>
+    </div></div></div>
+
+    <!-- Likę modalai (studentModal, sentInvitesModal, assignModal, confirmModal) – palik kaip buvo tavo ankstesniame faile -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="app.js"></script>
+    <script src="invitations.js"></script>
+    <script src="taskView.js"></script>
+	<div class="modal fade" id="studentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Kviesti studentą į planą</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" id="newStudentName" class="form-control" placeholder="Įveskite studento vardą...">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary w-100" onclick="sendInvitation()">Siųsti kvietimą</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="sentInvitesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Išsiųsti kvietimai</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="sentInvitesList" class="list-group"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="assignModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Valdyti priskirtus studentus</h5>
+                    <button type="button" class="btn-close" onclick="closeAssignModal()"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">Pasirinkti studentai:</label>
+                        <div id="assignModalSelectedBadges" class="mb-3"></div>
+                        <input type="text" id="studentSearchInput" class="form-control" placeholder="Ieškoti studento..." oninput="filterAssignList()">
+                    </div>
+                    <div id="assignListArea" class="assign-list-area"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary w-100" onclick="closeAssignModal()">Išsaugoti pakeitimus</button>
+                </div>
+            </div>
+        </div>
+    </div>
+	<button id="scrollToBottomBtn" class="btn btn-primary rounded-circle shadow" onclick="scrollToBottom()" style="display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; width: 50px; height: 50px;">
+    <i class="fas fa-arrow-down"></i>
+</button>
+<div id="imageOverlay" onclick="closeImage()" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:2000; cursor:pointer; align-items:center; justify-content:center;">
+    <span style="position:absolute; top:20px; right:30px; color:white; font-size:40px;">&times;</span>
+    <img id="fullImage" style="max-width:90%; max-height:90%; border:3px solid white;">
+</div>
+</body>
+</html>
